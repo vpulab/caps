@@ -1,0 +1,17 @@
+CAPS: Contour-Aware Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation
+Copyright 2026 Cecilia Diana-Albelda and the Video Processing and Understanding Lab (VPULab),
+Universidad Autónoma de Madrid
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by third parties:
+
+- nnUNet_translation (https://github.com/alonguefosse/nnUNet_translation), by Arthur Longuefosse et al.,
+  licensed under the Apache License, Version 2.0. The folder nnUNet_translation/ is a modified copy of it;
+  the modifications are listed in INSTRUCTIONS.md (Section 8).
+- nnU-Net (https://github.com/MIC-DKFZ/nnUNet), Copyright 2019 Division of Medical Image Computing,
+  German Cancer Research Center (DKFZ), Heidelberg, Germany, licensed under the Apache License, Version 2.0.
+  nnUNet_translation is derived from nnU-Net; the custom trainers in segmentation/ extend nnU-Net v2.6.4.
+
+Pretrained weights distributed with this repository were trained on BraTS 2023 data; their use is also subject to
+the BraTS data usage terms.

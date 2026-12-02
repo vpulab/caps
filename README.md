@@ -74,6 +74,14 @@ commands for training, validation, and inference are detailed in:
 
 ---
 
+## License
+
+This repository is released under the [Apache License 2.0](LICENSE). It includes a modified copy of
+[nnUNet_translation](https://github.com/alonguefosse/nnUNet_translation) and builds on
+[nnU-Net](https://github.com/MIC-DKFZ/nnUNet), both Apache-2.0; see [NOTICE](NOTICE).
+
+---
+
 ## Citation
 
 If you find this repository useful for your research, please cite our work:
