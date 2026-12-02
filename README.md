@@ -1,195 +1,88 @@
-# CAPS: Contour-Aware Anatomy-Prioritized Synthesis for missing MRI imputation
+# CAPS: Contour-Aware Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation
 
-Code for CAPS, a 3-to-1 MRI synthesis framework for brain-tumour imaging: one generator per missing sequence
-(T1n, T1c, T2w or T2f) is trained with
+Official repository for the paper: **"CAPS: Contour-Aware Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation"**.
 
-    L = L1 + L_AFP + L_Dice + L_BoundaryDice
+[![arXiv](https://img.shields.io/badge/arXiv-2610.28179-b31b1b.svg)](https://arxiv.org/abs/2610.28179)
 
-where the last three terms are computed through a frozen auxiliary segmenter S_aux trained on the real target
-sequence only: feature matching at every encoder/decoder level (Anatomical Feature-Prioritized loss) and soft Dice
-on the BraTS regions (WT, TC, ET) and on their boundaries. Ground-truth tumour masks are used at training time only.
+---
 
-Built on [nnUNet_translation](https://github.com/Phyrise/nnUNet_translation) (Longuefosse et al.) and
-[nnU-Net](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al.). Please cite both together with CAPS.
+## Overview
 
-## Repository layout
+Multi-parametric MRI (T1n, T1c, T2w, T2-FLAIR) is the standard for brain tumor assessment, but complete protocols are
+often unavailable in clinical practice. Robust segmenters can cope with a missing sequence, yet they output only a mask;
+standard synthesis models restore the image but, trained with pixel-wise losses, tend to blur tumor structures.
+CAPS synthesizes the missing sequence from the three available ones with an objective that explicitly prioritizes
+anatomical features and tumor contours, so that the restored image is both visually faithful and useful for
+downstream automated segmentation.
 
-| Path | Content |
-|---|---|
-| `nnUNet_translation/` | synthesis code (fork of nnUNet_translation). CAPS loss: `nnunetv2/training/loss/caps.py`; trainers: `nnUNetTrainerMRCT_CAPS` and `nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_{T1N,T1C,T2W,T2F}_uncropped_zscore` |
-| `segmentation/` | custom trainers for stock nnU-Net v2.6.4 (modality dropout, synthetic-modality augmentation) and their installer |
-| `scripts/` | dataset building, tumour masks, segmentation of synthetic inputs, image-quality metrics |
-| `environments/` | pinned requirements and `create_envs.sh` for the two environments |
-| `slurm/` | Slurm templates (chained training for clusters with a 24 h limit) |
-| `tests/` | unit tests of the loss and end-to-end tests |
+![Real and synthesized sequences across four BraTS cohorts](assets/visual_results_all_domains.png)
+*Figure 1: Real vs. CAPS-synthesized T1n, T1c, T2w and T2-FLAIR on the in-distribution cohort (Adult Glioma) and on
+three cohorts unseen during training (Meningioma, Pediatric Glioma and Sub-Saharan Africa Glioma).*
 
-### Differences from upstream [nnUNet_translation](https://github.com/alonguefosse/nnUNet_translation)
+---
 
-- added `nnunetv2/training/loss/caps.py` (CAPS loss) and the trainers `nnUNetTrainerMRCT_CAPS`,
-  `nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_{T1N,T1C,T2W,T2F}_uncropped_zscore`;
-- `imageio/simpleitk_reader_writer.py`: images are reoriented to LPS when read;
-- `training/dataloading/data_loader_3d.py`: documentation of the mask-aware loader used by CAPS.
+## Key Features
 
-Implementation notes: the AFP term is the sum of the L1 distances over the 9 S_aux feature levels (4 encoder
-skips + 5 decoder stages); S_aux receives the generator's intensity space (volume-wise z-score) as is; the Dice terms
-are batch soft Dice over WT/TC/ET, ignoring patch padding; the generators are trained without data augmentation.
+* **Anatomy- and Contour-Aware Objective:** the generator is trained with L1 + Anatomical Feature-Prioritized (AFP) loss + region and boundary Dice losses, computed through a frozen, sequence-specific tumor segmenter. Ground-truth masks are needed only during training.
+* **Any Missing Sequence, Ready for Downstream Segmentation:** one 3-to-1 generator per missing sequence (T1n, T1c, T2w or T2-FLAIR), whose output completes the protocol for standard 4-channel segmentation networks.
+* **Synthesis on Unseen Cohorts:** synthesis quality is maintained on Meningioma, Pediatric and Sub-Saharan Africa cohorts without any domain-specific adaptation.
+* **Open Clinical Validation Tool:** the blinded radiological evaluation of the synthesized volumes was run with a web-based reader-study tool that we release at [NIfTI-to-HTML-Evaluator](https://github.com/alonguefosse/NIfTI-to-HTML-Evaluator).
 
-## Installation
+---
 
-Two environments are needed, because both nnU-Net code bases install a package named `nnunetv2`:
+## Architecture Overview
 
-```bash
-bash environments/create_envs.sh all          # creates caps-synth and caps-seg
-cp env.example.sh env.sh                       # then edit the paths
-source env.sh
-```
+![CAPS generator and training objective](assets/caps_loss_overview.png)
+*Figure 2: CAPS training. A trainable 3D residual U-Net generator (G) synthesizes the missing sequence (T1c in the
+example) from the available ones. The synthetic and real volumes are compared at pixel level (L1), at feature level
+through a frozen pretrained segmenter S_aux (AFP loss), and at mask level against the ground-truth tumor mask
+(Dual Dice loss: region + boundary).*
 
-The synthesis environment installs two forks from GitHub; on clusters whose compute nodes have no direct internet
-access, build on a login node or set the cluster's HTTP proxy (`http_proxy`/`https_proxy`).
+Training follows two steps:
+1. **Auxiliary segmenter:** for each sequence, a single-channel nnU-Net segmenter S_aux is trained on the real sequence and then frozen.
+2. **Generator:** the generator G is trained with L1 + L_AFP + L_DualDice, using S_aux as a fixed feature extractor and boundary enforcer.
 
-| Environment | Python | PyTorch | nnU-Net |
-|---|---|---|---|
-| `caps-synth` | 3.10 | 2.7.1 + CUDA 11.8 | this fork (editable) |
-| `caps-seg` | 3.12 | 2.10.0 + CUDA 12.8 | nnunetv2 2.6.4 + `segmentation/custom_trainers` |
+At inference only the generator is used: the synthesized sequence is concatenated with the three real ones and passed
+to any standard BraTS segmenter.
 
-## Data
+---
 
-BraTS 2023 adult glioma training data in the layout `<case>/<case>-{t1n,t1c,t2w,t2f,seg}.nii.gz`.
-The split used throughout (fold 0: 1000 training / 251 validation cases) is given by the `splits_final.json` passed
-to the dataset builder.
+## Experimental Results
 
-## Pretrained weights
+Downstream segmentation of the completed protocol (three real sequences + the CAPS-synthesized one) on the 219 cases
+of the official BraTS 2023 Adult Glioma validation set (Synapse evaluation), and image quality of the synthesized
+sequence (NMSE, PSNR).
 
-Download links (Google Drive; for large files Drive first shows a "can't scan for viruses" page, click *Download anyway*):
+| Missing sequence | Dice ET | Dice TC | Dice WT | Dice Mean | HD95 ET | HD95 TC | HD95 WT | HD95 Mean | NMSE ↓ | PSNR ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Reference (all real)* | *81.47* | *86.27* | *92.22* | *86.65* | *21.57* | *9.67* | *4.98* | *12.07* | – | – |
+| T1n | 80.58 | 85.87 | 91.24 | 85.90 | 22.56 | 11.07 | 6.02 | 13.22 | 0.0160 | 29.00 |
+| T1c | 57.67 | 77.59 | 91.86 | 75.71 | 36.10 | 10.90 | 4.63 | 17.21 | 0.0259 | 27.32 |
+| T2w | 79.22 | 85.46 | 90.69 | 85.12 | 22.99 | 11.59 | 10.91 | 15.16 | 0.0530 | 26.18 |
+| T2-FLAIR | 73.58 | 83.93 | 87.57 | 81.69 | 36.93 | 10.09 | 7.68 | 18.23 | 0.0453 | 25.34 |
+| **Average** | **72.76** | **83.21** | **90.34** | **82.11** | **29.64** | **10.91** | **7.31** | **15.96** | **0.0351** | **26.96** |
 
-| File | Size |
-|---|---|
-| [`CAPS_auxiliary_segmenters.zip`](https://drive.google.com/uc?export=download&id=1_KnZQg5eMAWGdfYYf4w6a-s95JgH3w1_) | 494 MB |
-| [`CAPS_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1kFhCehp_0o_WmddPWPfCXIJKtnliaAiu) | 490 MB |
-| [`CAPS_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1b1QyJDMToGJARO0y0MAJcvwpVTA4VA06) | 490 MB |
-| [`CAPS_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=102-JFBV-dDNAtb_a7Z9ytXf69jtTzYxg) | 490 MB |
-| [`CAPS_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=1437rwXTx4KXKIBAz7P82dSaTOAJVoaKq) | 490 MB |
-| [`L1_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1FSJy5CzcD8FiW0lkp1NpwFhBUEqikMqx) | 249 MB |
-| [`L1_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1O1sy0PL2jIjiUtxAqU5m0q_3vwlAi-Gu) | 490 MB |
-| [`L1_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=1RxU25szlR4SOlMbgzTEQSkl2v93gqOMV) | 490 MB |
-| [`L1_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=14RcrzlkzdhfVVGhwYON2s_o0qmnsGg1_) | 490 MB |
-| [`reference_segmenter.zip`](https://drive.google.com/uc?export=download&id=1MPdD1HnEla7sKU6FcF-Ds5dWGWUlscer) | 410 MB |
+Dice in %, HD95 in mm.
 
-**What each file contains and how to use it** (`nnUNetv2_predict` arguments, with `nnUNet_results` set to the unzipped folder):
+---
 
-- **`CAPS_auxiliary_segmenters`**: the four frozen auxiliary segmenters S_aux (T1n, T1c, T2w, T2f), needed only to *train* with the CAPS loss. Set `CAPS_SAUX_DIR` to the unzipped `CAPS_auxiliary_segmenters` folder.
-- **`CAPS_generator_<seq>`**: CAPS generator for a missing `<seq>`. Inputs are the three available sequences in alphabetical order.
-  - T1c: `-d 501 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -p nnResUNetPlans` (inputs T1n, T2f, T2w)
-  - T1n: `-d 503 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1N_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T2f, T2w)
-  - T2w: `-d 507 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2W_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T1n, T2f)
-  - T2f: `-d 505 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2F_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T1n, T2w)
-- **`L1_generator_<seq>`**: L1-only baselines.
-  - T1c: `-d 7000 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans_trilinear_manual` (inputs T1n, T2w, T2f, in this order)
-  - T1n / T2w / T2f: `-d 503 / 507 / 505 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans` (same architecture and inputs as the CAPS generator)
-- **`reference_segmenter`**: reference BraTS segmenter on the four real sequences (nnU-Net ResEnc-M; `caps-seg` environment): `-d 100 -tr nnUNetTrainer -p nnUNetResEncUNetMPlans -chk checkpoint_best.pth`
+## Setup and Usage
 
-All models were trained on the 1000 training cases of `splits/` (BraTS 2023 GLI). Each zip contains one top-level folder
-named like the zip, with the nnU-Net model folder(s) inside it; keep the inner folder names unchanged.
+All requirements, environment configurations, dataset preparation guidelines, pretrained models, and execution
+commands for training, validation, and inference are detailed in:
+**[INSTRUCTIONS.md](INSTRUCTIONS.md)**
 
-```bash
-unzip CAPS_generator_T1c.zip
-export nnUNet_results=$PWD/CAPS_generator_T1c
-nnUNetv2_predict -d 501 -i <input folder> -o <output folder> -c 3d_fullres -p nnResUNetPlans \
-    -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -f 0 -chk checkpoint_final.pth
-```
-
-From the command line: `pip install gdown && gdown <file id>`. SHA-256 checksums:
-
-```
-98642fb06d1a9c4546afbecf3929ba09d07e312a7cc399b0fdfa74bcf42b91ff  CAPS_auxiliary_segmenters.zip
-11d6dc4428720e1757c73f6f2f2251a1c86a41523a4d08b64332303775e2f947  CAPS_generator_T1c.zip
-5b85b45d666a062ec09bf2dd29e021b3fad667b6100e8ee5db0db2b2a96dee84  CAPS_generator_T1n.zip
-13474b3d1fd3f76eee971eee82bb9712b3261d7eb5cdbdf1743fb2b71e9ebb59  CAPS_generator_T2w.zip
-e2210393b5b342eea5f178fc1a1d98b070073e5040f00b7270b6985907df137b  CAPS_generator_T2f.zip
-e168a8d8121d7054fdb32c5c72ce6a9d6127a178bf700ca6f812f4a627973cd0  L1_generator_T1c.zip
-42c82d55c982d4e517097acc3b7f705f5a767429229d76f4f606d82fc080adaa  L1_generator_T1n.zip
-a5c0d3b682cdff52f0e9bcee3d6d82883932526d7f875d44cec22c4c7eb284a1  L1_generator_T2w.zip
-03d9aea0ec383507d7c86078e7f5c9d550401c91fb621a5f2a712f7bf24e502e  L1_generator_T2f.zip
-55e327c196f53094315d05285c828c11362f68c18e31d6d56273cb5f7101a0bf  reference_segmenter.zip
-```
-
-## 1. Auxiliary segmenters (S_aux)
-
-One single-channel nnU-Net (`nnUNetPlans`, 3d_fullres) per sequence, trained on the same 1000 training cases as the
-generators, in the segmentation environment (or download `CAPS_auxiliary_segmenters.zip`, see above). `CAPS_SAUX_DIR` must point to the folder holding
-`Dataset147_BraTS2021_t1n`, `Dataset157_BraTS2021_t1c`, `Dataset167_BraTS2021_t2w` and `Dataset177_BraTS2021_t2f`
-(each with `nnUNetTrainer__nnUNetPlans__3d_fullres/fold_0/checkpoint_final.pth`).
-
-## 2. Synthesis dataset
-
-```bash
-conda activate caps-synth
-python scripts/build_translation_dataset.py --target t1c --dataset_id 601 --name CAPS_T1C \
-    --brats_dir $BRATS_GLI --template_dir <folder with plans.json and dataset_fingerprint.json> \
-    --splits splits_final.json -np 16
-```
-
-This creates the input dataset (3 channels in alphabetical order of the available sequences) and the target dataset
-with symlinks, preprocesses both with the given plans (no re-planning; cropping is disabled in this fork), copies the
-preprocessed target into the input dataset and writes the tumour masks (`<case>_mask.npy`) needed by the CAPS loss.
-A preprocessed 1251-case dataset takes ~200 GB; preprocess only what you are about to train and delete it afterwards
-(it can be regenerated in minutes).
-
-## 3. Training
-
-```bash
-nnUNetv2_train 601 3d_fullres 0 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -p nnResUNetPlans
-```
-
-1000 epochs × 250 iterations, batch 2, patch 96×160×160 (~19 GB GPU memory; ~75–80 h on an A40/A5000).
-On a cluster with a 24 h limit:
-
-```bash
-ENV=caps-synth DATASET=601 TRAINER=nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore \
-PLANS=nnResUNetPlans bash slurm/submit_chain.sh 4
-```
-
-The L1-only baseline uses `-tr nnUNetTrainerMRCT_mae` on the same dataset.
-
-## 4. Inference
-
-```bash
-nnUNetv2_predict -d 601 -i <input folder> -o <output folder> -c 3d_fullres -p nnResUNetPlans \
-    -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -f 0 -chk checkpoint_final.pth
-```
-
-Input files: `<case>_0000/_0001/_0002.nii.gz` = the three available sequences in alphabetical order
-(e.g. missing T1c: t1n, t2f, t2w). Neither S_aux nor masks are needed at inference.
-
-## 5. Downstream segmentation and metrics
-
-```bash
-conda activate caps-seg
-python scripts/segment_with_synthetic.py --real_template "$BRATS_GLI/{case}/{case}-{mod}.nii.gz" \
-    --synth_dir <synthetic t1c> --missing t1c --model_folder <segmenter results folder> \
-    --work_dir <tmp> --output_dir <masks>
-python scripts/compute_synthesis_metrics.py --pred_dir <synthetic t1c> \
-    --real_template "$BRATS_GLI/{case}/{case}-t1c.nii.gz" --out_csv metrics.csv --ssim
-```
-
-## Tests
-
-```bash
-conda activate caps-synth
-CAPS_SAUX_DIR=... python -m pytest tests/ -q        # loss unit tests (CPU)
-```
-
-`tests/e2e_test.sbatch` runs the whole pipeline on a 16-case subset of the official split (dataset building,
-CAPS training with resume, synthesis, image metrics, segmentation and Dice against the ground truth, and a
-comparison of released checkpoints with their published outputs). Adapt the paths at the top of the script.
-
-The official split (fold 0: 1000 training / 251 validation cases of BraTS 2023 GLI) is in `splits/`.
+---
 
 ## Citation
-```
+
+If you find this repository useful for your research, please cite our work:
+
+```bibtex
 @article{diana2026caps,
   title={CAPS: Clinically-Verifiable Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
   author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Campos, Mario Rub{\'e}n Paz and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro and Bescos, Jesus},
   journal={arXiv preprint arXiv:2610.28179},
-  year={2026}}
+  year={2026}
+}
 ```
