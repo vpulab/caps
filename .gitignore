@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+env.sh
+*.log
+*.pth
+*.nii.gz
+*.npy
+*.npz
+CAPS_data/
+results/
+.pytest_cache/
