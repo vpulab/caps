@@ -23,7 +23,7 @@ Built on [nnUNet_translation](https://github.com/Phyrise/nnUNet_translation) (Lo
 | `slurm/` | Slurm templates (chained training for clusters with a 24 h limit) |
 | `tests/` | unit tests of the loss and end-to-end tests |
 
-### Differences from upstream nnUNet_translation (commit a4a96bd)
+### Differences from upstream [nnUNet_translation](https://github.com/alonguefosse/nnUNet_translation)
 
 - added `nnunetv2/training/loss/caps.py` (CAPS loss) and the trainers `nnUNetTrainerMRCT_CAPS`,
   `nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_{T1N,T1C,T2W,T2F}_uncropped_zscore`;
@@ -171,3 +171,12 @@ CAPS training with resume, synthesis, image metrics, segmentation and Dice again
 comparison of released checkpoints with their published outputs). Adapt the paths at the top of the script.
 
 The official split (fold 0: 1000 training / 251 validation cases of BraTS 2023 GLI) is in `splits/`.
+
+## Citation
+```
+@article{diana2026caps,
+  title={CAPS: Clinically-Verifiable Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
+  author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Campos, Mario Rub{\'e}n Paz and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro and Bescos, Jesus},
+  journal={arXiv preprint arXiv:2610.28179},
+  year={2026}}
+```
