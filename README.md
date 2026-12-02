@@ -62,18 +62,31 @@ to the dataset builder.
 
 Download links (Google Drive; for large files Drive first shows a "can't scan for viruses" page, click *Download anyway*):
 
-| File | Model | Size | Use (`nnUNetv2_predict` arguments, with `nnUNet_results` = the unzipped folder) |
-|---|---|---|---|
-| [`CAPS_auxiliary_segmenters.zip`](https://drive.google.com/uc?export=download&id=1_KnZQg5eMAWGdfYYf4w6a-s95JgH3w1_) | Auxiliary segmenters S_aux (T1n, T1c, T2w, T2f), required to **train** with the CAPS loss | 494 MB | set `CAPS_SAUX_DIR` to `CAPS_auxiliary_segmenters` |
-| [`CAPS_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1kFhCehp_0o_WmddPWPfCXIJKtnliaAiu) | CAPS generator, missing T1c (inputs T1n, T2f, T2w) | 490 MB | `-d 501 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -p nnResUNetPlans` |
-| [`CAPS_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1b1QyJDMToGJARO0y0MAJcvwpVTA4VA06) | CAPS generator, missing T1n (inputs T1c, T2f, T2w) | 490 MB | `-d 503 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1N_uncropped_zscore -p nnResUNetPlans` |
-| [`CAPS_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=102-JFBV-dDNAtb_a7Z9ytXf69jtTzYxg) | CAPS generator, missing T2w (inputs T1c, T1n, T2f) | 490 MB | `-d 507 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2W_uncropped_zscore -p nnResUNetPlans` |
-| [`CAPS_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=1437rwXTx4KXKIBAz7P82dSaTOAJVoaKq) | CAPS generator, missing T2f (inputs T1c, T1n, T2w) | 490 MB | `-d 505 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2F_uncropped_zscore -p nnResUNetPlans` |
-| [`L1_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1FSJy5CzcD8FiW0lkp1NpwFhBUEqikMqx) | L1 baseline, missing T1c (inputs T1n, T2w, T2f) | 249 MB | `-d 7000 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans_trilinear_manual` |
-| [`L1_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1O1sy0PL2jIjiUtxAqU5m0q_3vwlAi-Gu) | L1 baseline, missing T1n (inputs T1c, T2f, T2w) | 490 MB | `-d 503 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans` |
-| [`L1_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=1RxU25szlR4SOlMbgzTEQSkl2v93gqOMV) | L1 baseline, missing T2w (inputs T1c, T1n, T2f) | 490 MB | `-d 507 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans` |
-| [`L1_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=14RcrzlkzdhfVVGhwYON2s_o0qmnsGg1_) | L1 baseline, missing T2f (inputs T1c, T1n, T2w) | 490 MB | `-d 505 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans` |
-| [`reference_segmenter.zip`](https://drive.google.com/uc?export=download&id=1MPdD1HnEla7sKU6FcF-Ds5dWGWUlscer) | Reference BraTS segmenter, 4 real sequences (nnU-Net ResEnc-M, caps-seg environment) | 410 MB | `-d 100 -tr nnUNetTrainer -p nnUNetResEncUNetMPlans -chk checkpoint_best.pth` |
+| File | Size |
+|---|---|
+| [`CAPS_auxiliary_segmenters.zip`](https://drive.google.com/uc?export=download&id=1_KnZQg5eMAWGdfYYf4w6a-s95JgH3w1_) | 494 MB |
+| [`CAPS_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1kFhCehp_0o_WmddPWPfCXIJKtnliaAiu) | 490 MB |
+| [`CAPS_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1b1QyJDMToGJARO0y0MAJcvwpVTA4VA06) | 490 MB |
+| [`CAPS_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=102-JFBV-dDNAtb_a7Z9ytXf69jtTzYxg) | 490 MB |
+| [`CAPS_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=1437rwXTx4KXKIBAz7P82dSaTOAJVoaKq) | 490 MB |
+| [`L1_generator_T1c.zip`](https://drive.google.com/uc?export=download&id=1FSJy5CzcD8FiW0lkp1NpwFhBUEqikMqx) | 249 MB |
+| [`L1_generator_T1n.zip`](https://drive.google.com/uc?export=download&id=1O1sy0PL2jIjiUtxAqU5m0q_3vwlAi-Gu) | 490 MB |
+| [`L1_generator_T2w.zip`](https://drive.google.com/uc?export=download&id=1RxU25szlR4SOlMbgzTEQSkl2v93gqOMV) | 490 MB |
+| [`L1_generator_T2f.zip`](https://drive.google.com/uc?export=download&id=14RcrzlkzdhfVVGhwYON2s_o0qmnsGg1_) | 490 MB |
+| [`reference_segmenter.zip`](https://drive.google.com/uc?export=download&id=1MPdD1HnEla7sKU6FcF-Ds5dWGWUlscer) | 410 MB |
+
+**What each file contains and how to use it** (`nnUNetv2_predict` arguments, with `nnUNet_results` set to the unzipped folder):
+
+- **`CAPS_auxiliary_segmenters`**: the four frozen auxiliary segmenters S_aux (T1n, T1c, T2w, T2f), needed only to *train* with the CAPS loss. Set `CAPS_SAUX_DIR` to the unzipped `CAPS_auxiliary_segmenters` folder.
+- **`CAPS_generator_<seq>`**: CAPS generator for a missing `<seq>`. Inputs are the three available sequences in alphabetical order.
+  - T1c: `-d 501 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore -p nnResUNetPlans` (inputs T1n, T2f, T2w)
+  - T1n: `-d 503 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1N_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T2f, T2w)
+  - T2w: `-d 507 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2W_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T1n, T2f)
+  - T2f: `-d 505 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T2F_uncropped_zscore -p nnResUNetPlans` (inputs T1c, T1n, T2w)
+- **`L1_generator_<seq>`**: L1-only baselines.
+  - T1c: `-d 7000 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans_trilinear_manual` (inputs T1n, T2w, T2f, in this order)
+  - T1n / T2w / T2f: `-d 503 / 507 / 505 -tr nnUNetTrainerMRCT_mae -p nnResUNetPlans` (same architecture and inputs as the CAPS generator)
+- **`reference_segmenter`**: reference BraTS segmenter on the four real sequences (nnU-Net ResEnc-M; `caps-seg` environment): `-d 100 -tr nnUNetTrainer -p nnUNetResEncUNetMPlans -chk checkpoint_best.pth`
 
 All models were trained on the 1000 training cases of `splits/` (BraTS 2023 GLI). Each zip contains one top-level folder
 named like the zip, with the nnU-Net model folder(s) inside it; keep the inner folder names unchanged.
