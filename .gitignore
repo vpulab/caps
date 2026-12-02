@@ -10,3 +10,17 @@ env.sh
 CAPS_data/
 results/
 .pytest_cache/
+*.zip
+*.tmp
+.vscode/
+# internal jobs of the paper revision (hard-coded cluster paths, models not released)
+slurm/segment_three_real.sbatch
+tests/chain_logic_test.sbatch
+tests/full_pipeline_test.sbatch
+tests/mask_supervised_test.sbatch
+tests/self_continue_test.sbatch
+slurm/evaluate_ood.sbatch
+slurm/prepare_ood.sbatch
+slurm/summarize_ood.sbatch
+slurm/submit_ood.sh
+tests/check_ood_preflight.py

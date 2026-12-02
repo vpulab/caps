@@ -34,9 +34,17 @@ def zscore_in_mask(x, mask):
 def prepare_case(case, real_template, synth_dir, missing, work_dir):
     imgs = {m: nib.load(real_template.format(case=case, mod=m)) for m in CHANNEL_ORDER if m != missing}
     arrays = {m: img.get_fdata(dtype=np.float32) for m, img in imgs.items()}
-    arrays[missing] = nib.load(os.path.join(synth_dir, f'{case}.nii.gz')).get_fdata(dtype=np.float32)
-    mask = arrays[MASK_SOURCE[missing]] > 0
     ref = imgs[MASK_SOURCE[missing]]
+    synth = nib.load(os.path.join(synth_dir, f'{case}.nii.gz'))
+    # the fusion works on voxel arrays: every volume must share the grid and orientation of the reference
+    for name, img in list(imgs.items()) + [(f'synthetic {missing}', synth)]:
+        if img.shape != ref.shape or not np.allclose(img.affine, ref.affine, atol=1e-3):
+            raise ValueError(f'{case}: {name} differs in shape/affine from {MASK_SOURCE[missing]} '
+                             f'({nib.aff2axcodes(img.affine)} vs {nib.aff2axcodes(ref.affine)})')
+    arrays[missing] = synth.get_fdata(dtype=np.float32)
+    if not np.isfinite(arrays[missing]).all():
+        raise ValueError(f'{case}: non-finite values in the synthetic volume')
+    mask = arrays[MASK_SOURCE[missing]] > 0
     for i, m in enumerate(CHANNEL_ORDER):
         nib.save(nib.Nifti1Image(zscore_in_mask(arrays[m], mask), ref.affine, ref.header),
                  os.path.join(work_dir, f'{case}_{i:04d}.nii.gz'))

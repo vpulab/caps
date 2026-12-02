@@ -143,11 +143,15 @@ nnUNetv2_train 601 3d_fullres 0 -tr nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T
 ```
 
 1000 epochs × 250 iterations, batch 2, patch 96×160×160 (~19 GB GPU memory; ~75–80 h on an A40/A5000).
-The L1-only baseline uses `-tr nnUNetTrainerMRCT_mae` on the same dataset. On a cluster with a 24 h job limit:
+The L1-only baseline uses `-tr nnUNetTrainerMRCT_mae` on the same dataset. The tumor-weighted L1 baseline
+(`-tr nnUNetTrainerMRCT_L1_TumorL1`: L1 over the patch + L1 over the ground-truth whole-tumor voxels) uses the same
+supervision as CAPS (images + tumor masks) but no auxiliary segmenter, and works for any target sequence. On a
+Slurm cluster with a job time limit, start a self-continuing training: each job stops cleanly 15 min before its
+limit (saving `checkpoint_latest`) and queues the next one, until the training and its final validation are done:
 
 ```bash
 ENV=caps-synth DATASET=601 TRAINER=nnUNetTrainerMRCT_1AFP_1Boundary_1Dice_1L1_T1C_uncropped_zscore \
-PLANS=nnResUNetPlans bash slurm/submit_chain.sh 4
+PLANS=nnResUNetPlans bash slurm/submit_chain.sh
 ```
 
 ## 6. Inference and Downstream Evaluation
