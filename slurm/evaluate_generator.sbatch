@@ -11,15 +11,16 @@
 #  2. synthesis of the missing sequence for the official BraTS validation cases + image metrics;
 #  3. segmentation of 3 real + 1 synthetic sequences with the reference segmenter (checkpoint_best, as in the paper);
 #  4. checks of the masks and a flat zip containing only the masks, ready for Synapse.
-# Required: REPO, DATASET, TRAINER, PLANS, TARGET (t1n|t1c|t2w|t2f), NAME (label of this run), VAL_DIR (official
+# Required: REPO, DATASET, TRAINER, PLANS, TARGET (t1n|t1c|t2w|t2f), EVAL_NAME (label of this run; not NAME,
+# which the login profile of the cluster overwrites with the OS name), VAL_DIR (official
 # validation images, <VAL_DIR>/<mod>/<case>-<mod>.nii.gz), SEG_MODEL (segmenter results folder).
 # Optional: N_VAL (only the first N official cases, for tests), SEG_CHECKPOINT (checkpoint_best.pth).
 unset SLURM_EXPORT_ENV
 set -euo pipefail
 source "${REPO:?}/env.sh"
-: "${DATASET:?}" "${TRAINER:?}" "${PLANS:?}" "${TARGET:?}" "${NAME:?}" "${VAL_DIR:?}" "${SEG_MODEL:?}"
+: "${DATASET:?}" "${TRAINER:?}" "${PLANS:?}" "${TARGET:?}" "${EVAL_NAME:?}" "${VAL_DIR:?}" "${SEG_MODEL:?}"
 SEG_CHECKPOINT=${SEG_CHECKPOINT:-checkpoint_best.pth}
-OUT=$CAPS_DATA/evaluation/$NAME; WORK=${TMPDIR:-/tmp}/caps_eval_$NAME
+OUT=$CAPS_DATA/evaluation/$EVAL_NAME; WORK=${TMPDIR:-/tmp}/caps_eval_$EVAL_NAME
 mkdir -p "$OUT" "$WORK"
 echo "start $(date) on $(hostname) | output $OUT"
 conda activate caps-synth
@@ -72,7 +73,7 @@ done
 echo "=== 4. checks and Synapse zip"
 python "$REPO/scripts/check_segmentations.py" "$OUT/official_val/segmentation" "$WORK/cases.txt" \
     "$VAL_DIR/t1n/{case}-t1n.nii.gz"
-ZIP=$OUT/synapse_${NAME}_${N_OFF}cases.zip
+ZIP=$OUT/synapse_${EVAL_NAME}_${N_OFF}cases.zip
 python "$REPO/scripts/make_synapse_zip.py" "$OUT/official_val/segmentation" "$ZIP" "$N_OFF"
 rm -rf "$WORK"
 echo "EVALUATION_DONE $(date)"

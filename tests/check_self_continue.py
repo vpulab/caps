@@ -17,7 +17,9 @@ import torch
 
 def main():
     w = sys.argv[1]
-    fold = glob.glob(f'{w}/data/synthesis/results/Dataset990_*/nnUNetTrainerMRCT_L1_TumorL1__nnResUNetPlans__3d_fullres/fold_0')
+    tf = os.path.join(w, 'test_trainer.txt')
+    tt = open(tf).read().strip() if os.path.isfile(tf) else 'nnUNetTrainerMRCT_L1_TumorL1'
+    fold = glob.glob(f'{w}/data/synthesis/results/Dataset990_*/{tt}__nnResUNetPlans__3d_fullres/fold_0')
     assert len(fold) == 1, f'results folder not found under {w}/data'
     fold = fold[0]
     links = {}
@@ -55,7 +57,7 @@ def main():
         assert s in t, f'second chain: "{s}" missing:\n{t[-1500:]}'
     marker = open(f'{w}/on_finish_marker.txt').read().strip().splitlines()
     assert len(marker) == 1 and marker[0].startswith('ON_FINISH ran'), marker
-    f3 = glob.glob(f'{w}/data/synthesis/results/Dataset990_*/nnUNetTrainerMRCT_L1_TumorL1_3epochs__nnResUNetPlans__3d_fullres/fold_0')
+    f3 = glob.glob(f'{w}/data/synthesis/results/Dataset990_*/{tt}_3epochs__nnResUNetPlans__3d_fullres/fold_0')
     assert f3 and os.path.isfile(f'{f3[0]}/checkpoint_final.pth') and os.path.isfile(f'{f3[0]}/validation/summary.json')
     print(f'SELF_CONTINUE_OK: link 1 epochs 0-{last1}, link 2 epochs {ep2[0]}-{ep2[-1]}, '
           f'checkpoint_latest -> epoch {ck["current_epoch"]}, link 3 stopped by MAX_LINKS; '

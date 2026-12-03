@@ -50,3 +50,13 @@ class nnUNetTrainerMRCT_mae_resumable(nnUNetTrainerMRCT_mae):
                 if hasattr(dl, '_finish'):
                     dl._finish()
             sys.exit(self.EXIT_CONTINUE)
+
+
+class nnUNetTrainerMRCT_mae_resumable_3epochs(nnUNetTrainerMRCT_mae_resumable):
+    """Test-only variant (3 short epochs) used to check that a chained training ends and runs its ON_FINISH step."""
+
+    # explicit signature: nnUNetTrainer.__init__ records its init arguments by name (a *args signature fails)
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict, unpack_dataset: bool = True,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, unpack_dataset, device)
+        self.num_epochs, self.num_iterations_per_epoch, self.num_val_iterations_per_epoch = 3, 20, 5

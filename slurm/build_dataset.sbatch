@@ -6,29 +6,31 @@
 #SBATCH --output=%x_%j.log
 #SBATCH --export=NONE
 # Build a full synthesis dataset (raw symlinks + preprocessing + targets + tumor masks) and verify it, e.g. missing T1c:
-#   sbatch --export=NONE,REPO=$PWD,TARGET=t1c,DATASET_ID=601,NAME=CAPS_T1C,TEMPLATE=<model folder with plans.json> \
+#   sbatch --export=NONE,REPO=$PWD,TARGET=t1c,DATASET_ID=601,DS_NAME=CAPS_T1C,TEMPLATE=<model folder with plans.json> \
 #       slurm/build_dataset.sbatch
+# Optional: CHECK_ONLY=1 (dataset already built: only the checks), CHECK_MODEL=<released generator folder of the same target> (tests/check_synthesis_dataset.py, GPU).
+# DS_NAME, not NAME: the login profile of the cluster (bash -l) overwrites NAME with the OS name (AlmaLinux).
 # The job uses the CPU cores that come with the GPU allocation (16 on Alex); the GPU itself is not used.
 unset SLURM_EXPORT_ENV
 set -euo pipefail
 source "${REPO:?}/env.sh"
 conda activate caps-synth
 echo "start $(date)"
-python "$REPO/scripts/build_translation_dataset.py" --target "${TARGET:?}" --dataset_id "${DATASET_ID:?}" --name "${NAME:?}" \
+if [ "${CHECK_ONLY:-0}" != 1 ]; then
+python "$REPO/scripts/build_translation_dataset.py" --target "${TARGET:?}" --dataset_id "${DATASET_ID:?}" --name "${DS_NAME:?}" \
     --brats_dir "$BRATS_GLI" --template_dir "${TEMPLATE:?}" \
     --splits "$REPO/splits/splits_final_brats2023_gli_1000train_251val.json" -np 16
-python "$REPO/scripts/check_translation_dataset.py" "$nnUNet_preprocessed/Dataset${DATASET_ID}_${NAME}" --expect 1251
-# unpack the .npz arrays to .npy here, once: trainings started at the same time on this dataset would otherwise unpack
-# the same files concurrently (one job could read a .npy that the other is still writing)
-python - "$nnUNet_preprocessed/Dataset${DATASET_ID}_${NAME}" <<'PY2'
-import glob, os, sys
-from nnunetv2.training.dataloading.utils import unpack_dataset
-for cfg in sorted(glob.glob(os.path.join(sys.argv[1], '*_3d_fullres'))):
-    unpack_dataset(cfg, unpack_segmentation=True, overwrite_existing=False, num_processes=16)
-    npz = glob.glob(os.path.join(cfg, '*.npz'))
-    missing = [f for f in npz if not (os.path.isfile(f[:-3] + 'npy') and os.path.isfile(f[:-4] + '_seg.npy'))]
-    assert npz and not missing, f'{cfg}: {len(missing)} of {len(npz)} cases not unpacked'
-    print(f'{cfg}: {len(npz)} cases unpacked')
-PY2
-du -sh "$nnUNet_preprocessed/Dataset${DATASET_ID}_${NAME}"
+fi
+python "$REPO/scripts/check_translation_dataset.py" "$nnUNet_preprocessed/Dataset${DATASET_ID}_${DS_NAME}" --expect 1251
+# optional: coherence with a released generator of the same target (inputs = inference preprocessing, targets = real
+# target, the released model predicts the targets, tumour mask aligned, same validation split); fails the job if not
+if [ -n "${CHECK_MODEL:-}" ]; then
+  python "$REPO/tests/check_synthesis_dataset.py" "$nnUNet_preprocessed/Dataset${DATASET_ID}_${DS_NAME}" \
+      "$nnUNet_raw/Dataset${DATASET_ID}_${DS_NAME}" "$CHECK_MODEL" "$TARGET" "$BRATS_GLI" 8
+fi
+# build_translation_dataset.py (finalize) already unpacks every case to .npy (from a .py file: nnU-Net unpacks with
+# 'spawn' worker processes, which cannot re-import code read from stdin or run in a notebook) and the check above
+# verifies <case>.npy / _seg.npy / _mask.npy for all cases; the trainers' own unpacking never overwrites existing
+# files, so trainings started together on this dataset do not race.
+du -sh "$nnUNet_preprocessed/Dataset${DATASET_ID}_${DS_NAME}"
 echo "end $(date)"

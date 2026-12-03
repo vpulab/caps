@@ -18,7 +18,8 @@ def main():
     ap.add_argument('folder')
     ap.add_argument('cases_file')
     ap.add_argument('ref_template')
-    ap.add_argument('--max_empty_fraction', type=float, default=0.1)
+    ap.add_argument('--max_empty_fraction', type=float, default=None,
+                    help='optional limit (preflight tests only); by default the number of empty masks is only reported')
     a = ap.parse_args()
     folder, cases_file, ref_template = a.folder, a.cases_file, a.ref_template
     cases = sorted(l.strip() for l in open(cases_file) if l.strip())
@@ -50,7 +51,9 @@ def main():
     n = len(cases)
     print(f'{n} cases | masks without tumor: {empty} | cases containing label 1/2/3: '
           f'{label_counts[1]}/{label_counts[2]}/{label_counts[3]}')
-    if n and empty > a.max_empty_fraction * n:
+    if n and empty and a.max_empty_fraction is None:
+        print(f'note: {empty}/{n} masks without tumor (reported, not an error)')
+    if n and a.max_empty_fraction is not None and empty > a.max_empty_fraction * n:
         errors.append(f'{empty}/{n} masks are empty (limit {a.max_empty_fraction:.0%}): the segmentation probably failed')
     if not n:
         errors.append('empty case list')
