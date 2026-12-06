@@ -23,4 +23,6 @@ slurm/evaluate_ood.sbatch
 slurm/prepare_ood.sbatch
 slurm/summarize_ood.sbatch
 slurm/submit_ood.sh
+slurm/evaluate_val_synthesis.sbatch
 tests/check_ood_preflight.py
+slurm/rerun_e6_l1m.sbatch

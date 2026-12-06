@@ -10,6 +10,10 @@ cohort (paired comparison), then writes to <root>/summary/:
                              healthy brain, background) per cohort x sequence x method
 Usage: python summarize_ood.py --root <ROOT> [--cohorts MEN PED SSA] [--cases_dir <dir with <cohort>.txt>] \
            [--inputs <INPUTS>]   (case lists: <cases_dir>/<cohort>.txt, else <inputs>/<cohort>/cases.txt)
+           [--l1_t1c_source L1m --out_name summary_L1m]
+--l1_t1c_source: result folder (under <root>) of the L1 baseline for the missing-T1c scenario; e.g. L1m = the matched
+L1 T1c generator (evaluate_ood.sbatch task 9) instead of the paper's L1 (folder L1). The method keeps the label "L1"
+in the tables; the source is written to <out_name>/l1_t1c_source.txt.
 """
 import argparse
 import os
@@ -36,14 +40,19 @@ def main():
     ap.add_argument('--cohorts', nargs='+', default=['MEN', 'PED', 'SSA'])
     ap.add_argument('--cases_dir', default=None)
     ap.add_argument('--inputs', default=None)
+    ap.add_argument('--l1_t1c_source', default='L1', help='folder of the L1 results for the missing-T1c scenario')
+    ap.add_argument('--out_name', default='summary', help='output folder under <root>')
     a = ap.parse_args()
+    if a.l1_t1c_source != 'L1' and a.out_name == 'summary':
+        ap.error('use a separate --out_name with --l1_t1c_source (the default summary uses the paper\'s L1)')
 
     seg_rows, img_rows, problems = [], [], []
     for c in a.cohorts:
         lst = os.path.join(a.cases_dir, f'{c}.txt') if a.cases_dir else os.path.join(a.inputs, c, 'cases.txt')
         cases = sorted(l.strip() for l in open(lst) if l.strip())
         runs = [('none', 'real4', os.path.join(a.root, 'real4', c))]
-        runs += [(s, m, os.path.join(a.root, m, c, f'missing_{s}')) for s in SCENARIOS for m in METHODS]
+        runs += [(s, m, os.path.join(a.root, a.l1_t1c_source if (m, s) == ('L1', 't1c') else m, c, f'missing_{s}'))
+                 for s in SCENARIOS for m in METHODS]
         for scen, meth, d in runs:
             f = os.path.join(d, 'metrics_seg.csv')
             if not os.path.isfile(f):
@@ -68,8 +77,10 @@ def main():
         raise SystemExit('OOD_SUMMARY_FAILED\n' + '\n'.join(problems))
 
     seg = pd.concat(seg_rows, ignore_index=True)
-    out = os.path.join(a.root, 'summary')
+    out = os.path.join(a.root, a.out_name)
     os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, 'l1_t1c_source.txt'), 'w') as f:
+        f.write(f'L1 results for the missing-T1c scenario read from: {os.path.join(a.root, a.l1_t1c_source)}\n')
     seg.to_csv(os.path.join(out, 'segmentation_per_case.csv'), index=False)
 
     rows = []
