@@ -3,14 +3,14 @@
 #SBATCH --partition=a40
 #SBATCH --gres=gpu:a40:1
 #SBATCH --time=24:00:00
-#SBATCH --signal=B:USR1@900
+#SBATCH --signal=B:USR1@2700
 #SBATCH --output=%x_%j.log
 #SBATCH --export=NONE
 # One link of a self-continuing nnU-Net training for clusters with a job time limit (start it with
 # slurm/submit_chain.sh). Each link:
 #  - verifies that the dataset is complete (fails fast otherwise, and the chain stops);
 #  - if checkpoint_final exists: runs the end-of-training validation if it is incomplete, then exits;
-#  - otherwise queues its own continuation (starts when this job ends) and resumes training (--c). 15 min before the
+#  - otherwise queues its own continuation (starts when this job ends) and resumes training (--c). 45 min before the
 #    time limit Slurm signals this script, which asks the trainer to stop after the current epoch: it saves
 #    checkpoint_latest and exits, and the queued link resumes from there. The chain therefore has as many links as
 #    the training needs. When the training ends (or fails) the queued link is cancelled.
@@ -21,12 +21,14 @@
 #   MAX_LINKS (safety limit on the number of links, default 8), TIME (time limit of the next links, for tests;
 #   default: the --time above), ON_FINISH (a bash script run once, by the link in which the training and its final
 #   validation complete, e.g. to submit the evaluation job: jobs submitted from outside cannot depend on the right
-#   link, because the links are created on the fly), LINK (set by the chain).
+#   link, because the links are created on the fly), LINK (set by the chain), VENV (a Python venv created on top of
+#   ENV, activated after it, for trainers with extra packages, e.g. MONAI for SwinUNETR).
 unset SLURM_EXPORT_ENV
 set -euo pipefail
 REPO=${REPO:?REPO (path of the CAPS repository) must be exported}
 source "$REPO/env.sh"
 conda activate "$ENV"
+VENV=${VENV:-}; if [ -n "$VENV" ]; then source "$VENV/bin/activate"; fi
 CONFIG=${CONFIG:-3d_fullres}; FOLD=${FOLD:-0}
 LINK=${LINK:-1}; MAX_LINKS=${MAX_LINKS:-8}; TIME=${TIME:-}; ON_FINISH=${ON_FINISH:-}; LOGDIR=${LOGDIR:-${SLURM_SUBMIT_DIR:-$PWD}}
 DNAME=$(python -c "from nnunetv2.utilities.dataset_name_id_conversion import maybe_convert_to_dataset_name as f; print(f('$DATASET'))")
@@ -58,7 +60,7 @@ NEXT=""
 if [[ "${SLURM_JOB_ID:-}" =~ ^[0-9]+$ ]]; then   # only inside a real Slurm job (tests run this script with bash)
   NEXT=$(sbatch --parsable --dependency="afterany:$SLURM_JOB_ID" --partition="$SLURM_JOB_PARTITION" \
     --gres="gpu:$SLURM_JOB_PARTITION:1" ${TIME:+--time=$TIME} --job-name="$SLURM_JOB_NAME" --output="$LOGDIR/%x_%j.log" \
-    --export="NONE,REPO=$REPO,ENV=$ENV,DATASET=$DATASET,TRAINER=$TRAINER,PLANS=$PLANS,CONFIG=$CONFIG,FOLD=$FOLD,LINK=$((LINK + 1)),MAX_LINKS=$MAX_LINKS,TIME=$TIME,ON_FINISH=$ON_FINISH,LOGDIR=$LOGDIR" \
+    --export="NONE,REPO=$REPO,ENV=$ENV,DATASET=$DATASET,TRAINER=$TRAINER,PLANS=$PLANS,CONFIG=$CONFIG,FOLD=$FOLD,LINK=$((LINK + 1)),MAX_LINKS=$MAX_LINKS,TIME=$TIME,ON_FINISH=$ON_FINISH,LOGDIR=$LOGDIR,VENV=$VENV" \
     "$REPO/slurm/train.sbatch")
   echo "next link queued: job $NEXT (starts when this job ends)"
 fi

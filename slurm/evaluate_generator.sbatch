@@ -14,7 +14,8 @@
 # Required: REPO, DATASET, TRAINER, PLANS, TARGET (t1n|t1c|t2w|t2f), EVAL_NAME (label of this run; not NAME,
 # which the login profile of the cluster overwrites with the OS name), VAL_DIR (official
 # validation images, <VAL_DIR>/<mod>/<case>-<mod>.nii.gz), SEG_MODEL (segmenter results folder).
-# Optional: N_VAL (only the first N official cases, for tests), SEG_CHECKPOINT (checkpoint_best.pth).
+# Optional: N_VAL (only the first N official cases, for tests), SEG_CHECKPOINT (checkpoint_best.pth), VENV (a Python
+# venv on top of caps-synth for generators with extra packages, e.g. MONAI for SwinUNETR; synthesis steps only).
 unset SLURM_EXPORT_ENV
 set -euo pipefail
 source "${REPO:?}/env.sh"
@@ -24,6 +25,7 @@ OUT=$CAPS_DATA/evaluation/$EVAL_NAME; WORK=${TMPDIR:-/tmp}/caps_eval_$EVAL_NAME
 mkdir -p "$OUT" "$WORK"
 echo "start $(date) on $(hostname) | output $OUT"
 conda activate caps-synth
+if [ -n "${VENV:-}" ]; then source "$VENV/bin/activate"; fi
 DNAME=$(python -c "from nnunetv2.utilities.dataset_name_id_conversion import maybe_convert_to_dataset_name as f; print(f('$DATASET'))")
 MODEL=$nnUNet_results/$DNAME/${TRAINER}__${PLANS}__3d_fullres
 for f in "$MODEL/fold_0/checkpoint_final.pth" "$MODEL/fold_0/validation/summary.json"; do
@@ -55,6 +57,7 @@ python "$REPO/scripts/compute_synthesis_metrics.py" --pred_dir "$OUT/official_va
     --real_template "$VAL_DIR/$TARGET/{case}-$TARGET.nii.gz" --out_csv "$OUT/official_val/metrics_$TARGET.csv" --ssim | tail -8
 
 echo "=== 3. official validation: segmentation of 3 real + 1 synthetic (${SEG_CHECKPOINT})"
+if [ -n "${VENV:-}" ]; then deactivate; fi
 conda activate caps-seg
 echo "$CASES" > "$WORK/cases.txt"
 python "$REPO/scripts/segment_with_synthetic.py" --real_template "$VAL_DIR/{mod}/{case}-{mod}.nii.gz" \

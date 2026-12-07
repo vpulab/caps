@@ -7,6 +7,7 @@
 # Optional: AFTER=<job id> (the first link waits until it finishes successfully and is cancelled if it fails),
 # PARTITION (a40 default, a100), LOGDIR (default: current directory), MAX_LINKS (safety limit, default 8),
 # TIME (job time limit, for tests; default 24:00:00 from train.sbatch), CONFIG (3d_fullres), FOLD (0).
+# VENV (Python venv activated on top of ENV, for trainers with extra packages, e.g. MONAI for SwinUNETR).
 # ON_FINISH (bash script run once when the training and its final validation are complete, e.g. a script that
 # submits slurm/evaluate_generator.sbatch).
 # To stop a running training cleanly (it saves checkpoint_latest; the queued link then resumes it):
@@ -17,7 +18,7 @@ if [ -n "${ON_FINISH:-}" ]; then ON_FINISH=$(cd "$(dirname "$ON_FINISH")" && pwd
 HERE=$(cd "$(dirname "$0")" && pwd)
 PARTITION=${PARTITION:-a40}
 LOGDIR=$(mkdir -p "${LOGDIR:-$PWD}" && cd "${LOGDIR:-$PWD}" && pwd)
-VARS="NONE,REPO=$(dirname "$HERE"),ENV=$ENV,DATASET=$DATASET,TRAINER=$TRAINER,PLANS=$PLANS,CONFIG=${CONFIG:-3d_fullres},FOLD=${FOLD:-0},LINK=1,MAX_LINKS=${MAX_LINKS:-8},TIME=${TIME:-},ON_FINISH=${ON_FINISH:-},LOGDIR=$LOGDIR"
+VARS="NONE,REPO=$(dirname "$HERE"),ENV=$ENV,DATASET=$DATASET,TRAINER=$TRAINER,PLANS=$PLANS,CONFIG=${CONFIG:-3d_fullres},FOLD=${FOLD:-0},LINK=1,MAX_LINKS=${MAX_LINKS:-8},TIME=${TIME:-},ON_FINISH=${ON_FINISH:-},LOGDIR=$LOGDIR,VENV=${VENV:-}"
 DEP=()
 if [ -n "${AFTER:-}" ]; then DEP=(--dependency="afterok:$AFTER" --kill-on-invalid-dep=yes); fi
 JOB=$(sbatch --parsable --export="$VARS" --partition="$PARTITION" --gres="gpu:$PARTITION:1" ${TIME:+--time=$TIME} \
