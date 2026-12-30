@@ -88,9 +88,8 @@ If you find this repository useful for your research, please cite our work:
 
 ```
 @article{diana2026caps,
-  title={CAPS: Contour-Aware Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
-  author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Paz Campos, Mario Rub{\'e}n and Gross, Arturo and Moran Blanco, Luz Maria and Kainz, Bernhard and Bescos, Jesus and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro},
+  title={CAPS: Clinically-Verifiable Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
+  author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Campos, Mario Rub{\'e}n Paz and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro and Bescos, Jesus},
   journal={arXiv preprint arXiv:2610.28179},
-  year={2026}
-}
+  year={2026}}
 ```
