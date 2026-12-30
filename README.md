@@ -53,6 +53,9 @@ Downstream segmentation of the completed protocol (three real sequences + the CA
 of the official BraTS 2023 Adult Glioma validation set (Synapse evaluation), and image quality of the synthesized
 sequence (NMSE, PSNR).
 
+| Missing sequence | Dice ENH | Dice TC | Dice WT | Dice Mean | HD95 ENH | HD95 TC | HD95 WT | HD95 Mean | NMSE ↓ | PSNR ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Reference (all real)* | *81.47* | *86.27* | *92.22* | *86.65* | *21.57* | *9.67* | *4.98* | *12.07* | – | – |
 | T1n | 78.67 | 84.12 | 90.81 | 84.53 | 25.28 | 12.89 | 8.10 | 15.42 | 0.0160 | 29.00 |
 | T1c | 57.19 | 76.18 | 90.10 | 74.49 | 37.22 | 12.45 | 7.08 | 18.92 | 0.0259 | 27.32 |
 | T2w | 78.11 | 84.55 | 90.49 | 84.38 | 33.18 | 16.10 | 13.62 | 20.97 | 0.0530 | 26.18 |
