@@ -53,14 +53,14 @@ Downstream segmentation of the completed protocol (three real sequences + the CA
 of the official BraTS 2023 Adult Glioma validation set (Synapse evaluation), and image quality of the synthesized
 sequence (NMSE, PSNR).
 
-| Missing sequence | Dice ET | Dice TC | Dice WT | Dice Mean | HD95 ET | HD95 TC | HD95 WT | HD95 Mean | NMSE ↓ | PSNR ↑ |
+| Missing sequence | Dice ENH | Dice TC | Dice WT | Dice Mean | HD95 ENH | HD95 TC | HD95 WT | HD95 Mean | NMSE ↓ | PSNR ↑ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | *Reference (all real)* | *81.47* | *86.27* | *92.22* | *86.65* | *21.57* | *9.67* | *4.98* | *12.07* | – | – |
-| T1n | 80.58 | 85.87 | 91.24 | 85.90 | 22.56 | 11.07 | 6.02 | 13.22 | 0.0160 | 29.00 |
-| T1c | 57.67 | 77.59 | 91.86 | 75.71 | 36.10 | 10.90 | 4.63 | 17.21 | 0.0259 | 27.32 |
-| T2w | 79.22 | 85.46 | 90.69 | 85.12 | 22.99 | 11.59 | 10.91 | 15.16 | 0.0530 | 26.18 |
-| T2-FLAIR | 73.58 | 83.93 | 87.57 | 81.69 | 36.93 | 10.09 | 7.68 | 18.23 | 0.0453 | 25.34 |
-| **Average** | **72.76** | **83.21** | **90.34** | **82.11** | **29.64** | **10.91** | **7.31** | **15.96** | **0.0351** | **26.96** |
+| T1n | 78.67 | 84.12 | 90.81 | 84.53 | ?? | ?? | ?? | ?? | 0.0160 | 29.00 |
+| T1c | 57.19 | 76.18 | 90.10 | 74.49 | 37.22 | 12.45 | 7.08 | 18.92 | 0.0259 | 27.32 |
+| T2w | 78.11 | 84.55 | 90.49 | 84.38 | ?? | ?? | ?? | ?? | 0.0530 | 26.18 |
+| T2-FLAIR | 75.97 | 82.75 | 88.39 | 82.37 | ?? | ?? | ?? | ?? | 0.0453 | 25.34 |
+| **Average** | **72.48** | **81.90** | **89.95** | **81.44** | ?? | ?? | ?? | ?? | **0.0351** | **26.96** |
 
 Dice in %, HD95 in mm.
 
@@ -86,10 +86,10 @@ This repository is released under the [Apache License 2.0](LICENSE). It includes
 
 If you find this repository useful for your research, please cite our work:
 
-```bibtex
+```
 @article{diana2026caps,
-  title={CAPS: Clinically-Verifiable Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
-  author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Campos, Mario Rub{\'e}n Paz and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro and Bescos, Jesus},
+  title={CAPS: Contour-Aware Anatomy-Prioritized Synthesis for Missing MRI Imputation in Brain Tumor Segmentation},
+  author={Diana-Albelda, Cecilia and Longuefosse, Arthur and Paz Campos, Mario Rub{\'e}n and Gross, Arturo and Moran Blanco, Luz Maria and Kainz, Bernhard and Bescos, Jesus and Garc{\'\i}a-Mart{\'\i}n, {\'A}lvaro},
   journal={arXiv preprint arXiv:2610.28179},
   year={2026}
 }
